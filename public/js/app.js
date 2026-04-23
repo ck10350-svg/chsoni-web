@@ -552,21 +552,34 @@ async function placeOrder() {
   if (data.success) {
     closeModal($('#checkout-modal'));
 
-    // Show confirmation
-    $('#confirmation-order-id').textContent = `Order ${data.order.id}`;
-    $('#confirmation-details').innerHTML = `
-      <p><span>Items</span> <strong>${data.order.items.length} item${data.order.items.length > 1 ? 's' : ''}</strong></p>
-      <p><span>Total</span> <strong>$${data.order.total.toFixed(2)}</strong></p>
-      <p><span>Shipping</span> <strong style="color: var(--color-success);">FREE</strong></p>
-      <p><span>Email</span> <strong>${data.order.customer.email}</strong></p>
-    `;
+    // Format WhatsApp message
+    const whatsappNumber = '918409849487'; // Provided by user
+    
+    // Replace traditional spaces with URL encoded spaces (%20) and newlines (%0A)
+    const orderDetails = cartData.items.map(item => 
+      `▪️ *${item.quantity}x ${item.product.name}*%0A   (Variant: ${item.size}, ${item.color}) - $${item.subtotal.toFixed(2)}`
+    ).join('%0A%0A');
+    
+    let message = `*New Order - Chsoni Store*%0A%0A`;
+    message += `*Items Ordered:*%0A${orderDetails}%0A%0A`;
+    message += `*Total Amount:* $${cartData.total.toFixed(2)}%0A%0A`;
+    message += `*Customer Details:*%0A👤 Name: ${customer.name}%0A📧 Email: ${customer.email}%0A📞 Phone: ${customer.phone || 'N/A'}%0A📍 Address: ${customer.address}%0A%0A_Please confirm my order._`;
 
+    // 1. Show confirmation modal on website
+    $('#confirmation-order-id').textContent = `Order Sent via WhatsApp!`;
+    $('#confirmation-details').innerHTML = `
+      <p><span>Total</span> <strong>$${cartData.total.toFixed(2)}</strong></p>
+      <p style="margin-top: 10px; font-weight: 500; font-size: 14px; color: #128c7e;">We are completing your order on WhatsApp. Please hit send!</p>
+    `;
     openModal($('#confirmation-modal'));
 
-    // Reset form
+    // 2. Clear cart UI
     $('#checkout-form').reset();
     btn.innerHTML = 'Place Order — <span id="order-total-display">$0.00</span>';
     updateCartBadge();
+
+    // 3. Open WhatsApp in new tab
+    window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
   } else {
     showToast(data.message || 'Order failed. Please try again.');
     btn.innerHTML = `Place Order — <span id="order-total-display">$${cartData.total.toFixed(2)}</span>`;
